@@ -42,6 +42,9 @@ public:
     bool dump{false};
     bool dump_mat{false};
     bool enable_E6{false};
+    bool open_loop_ddm_enabled{false};
+    double open_loop_max_time_skew_ms{100.0};
+    double open_loop_residual_gate_m{5000.0};
 };
 
 /** \} */

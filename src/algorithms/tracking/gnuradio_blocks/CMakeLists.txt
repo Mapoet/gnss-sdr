@@ -35,6 +35,7 @@ set(TRACKING_GR_BLOCKS_SOURCES
     gps_l1_ca_gaussian_tracking_cc.cc
     gps_l1_ca_gaussian_tracking_cc.cc
     kf_tracking.cc
+    open_loop_prediction_bridge_cc.cc
     ${OPT_TRACKING_BLOCKS_SOURCES}
 )
 
@@ -44,6 +45,7 @@ set(TRACKING_GR_BLOCKS_HEADERS
     gps_l1_ca_tcp_connector_tracking_cc.h
     gps_l1_ca_gaussian_tracking_cc.h
     kf_tracking.h
+    open_loop_prediction_bridge_cc.h
     ${OPT_TRACKING_BLOCKS_HEADERS}
 )
 

@@ -76,6 +76,7 @@ private:
     bool interp_trk_obs(Gnss_Synchro& interpolated_obs, uint32_t ch, uint64_t rx_clock) const;
     void update_TOW(const std::vector<Gnss_Synchro>& data);
     void compute_pranges(std::vector<Gnss_Synchro>& data) const;
+    void apply_open_loop_ddm_fusion(std::vector<Gnss_Synchro>& data) const;
     void smooth_pseudoranges(std::vector<Gnss_Synchro>& data);
     void detect_cycle_slips(std::vector<Gnss_Synchro>& data, uint64_t rx_clock);
 
@@ -120,6 +121,7 @@ private:
     bool d_always_output_gs;
     bool d_dump;
     bool d_dump_mat;
+    bool d_open_loop_ddm_enabled;
 };
 
 /** \} */

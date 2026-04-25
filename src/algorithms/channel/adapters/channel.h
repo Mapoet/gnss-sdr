@@ -104,6 +104,7 @@ private:
     Gnss_Synchro gnss_synchro_{};
     Gnss_Signal gnss_signal_;
     std::string role_;
+    const ConfigurationInterface* configuration_;
     std::mutex mx_;
     uint32_t channel_;
     int glonass_extend_correlation_ms_;

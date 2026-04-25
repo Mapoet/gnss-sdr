@@ -96,6 +96,9 @@ public:
     bool use_has_corrections = true;
     bool use_unhealthy_sats = false;
     bool osnma_strict = false;
+    bool open_loop_gating_enabled = false;
+    double open_loop_residual_gate_m = 5000.0;
+    double open_loop_max_time_skew_ms = 100.0;
 
     // PVT KF parameters
     bool enable_pvt_kf = false;

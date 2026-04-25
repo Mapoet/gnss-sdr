@@ -50,6 +50,9 @@ HybridObservables::HybridObservables(const ConfigurationInterface* configuration
     conf.enable_carrier_smoothing = configuration->property(role + ".enable_carrier_smoothing", conf.enable_carrier_smoothing);
     conf.always_output_gs = configuration->property("PVT.an_output_enabled", conf.always_output_gs) || configuration->property(role + ".always_output_gs", conf.always_output_gs);
     conf.enable_E6 = configuration->property("PVT.use_e6_for_pvt", conf.enable_E6);
+    conf.open_loop_ddm_enabled = configuration->property("OpenLoop.enable", conf.open_loop_ddm_enabled);
+    conf.open_loop_max_time_skew_ms = configuration->property("OpenLoop.max_time_skew_ms", conf.open_loop_max_time_skew_ms);
+    conf.open_loop_residual_gate_m = configuration->property("OpenLoop.residual_gate_m", conf.open_loop_residual_gate_m);
 
 #if USE_GLOG_AND_GFLAGS
     if (FLAGS_carrier_smoothing_factor == DEFAULT_CARRIER_SMOOTHING_FACTOR)

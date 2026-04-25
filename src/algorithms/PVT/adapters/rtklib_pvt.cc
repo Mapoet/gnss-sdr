@@ -623,6 +623,9 @@ Rtklib_Pvt::Rtklib_Pvt(const ConfigurationInterface* configuration,
 
     // Use unhealthy satellites
     pvt_output_parameters.use_unhealthy_sats = configuration->property(role + ".use_unhealthy_sats", pvt_output_parameters.use_unhealthy_sats);
+    pvt_output_parameters.open_loop_gating_enabled = configuration->property("OpenLoop.enable", pvt_output_parameters.open_loop_gating_enabled);
+    pvt_output_parameters.open_loop_residual_gate_m = configuration->property("OpenLoop.residual_gate_m", pvt_output_parameters.open_loop_residual_gate_m);
+    pvt_output_parameters.open_loop_max_time_skew_ms = configuration->property("OpenLoop.max_time_skew_ms", pvt_output_parameters.open_loop_max_time_skew_ms);
 
     // OSNMA
     if (signal_enabled_flags.check_any_enabled(GAL_1B) > 0)

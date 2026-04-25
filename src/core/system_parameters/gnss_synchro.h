@@ -72,6 +72,15 @@ public:
     double Pseudorange_m{};  //!< Set by Observables processing block
     double RX_time{};        //!< Set by Observables processing block
     double interp_TOW_ms{};  //!< Set by Observables processing block
+    double OpenLoop_predicted_pseudorange_m{};  //!< Optional open-loop predictor output
+    double OpenLoop_predicted_doppler_hz{};     //!< Optional open-loop predictor output
+    double OpenLoop_feature_timestamp_s{};       //!< Optional external feature timestamp
+    double DDM_peak_doppler_hz{};               //!< DDM peak-derived Doppler
+    double DDM_peak_pseudorange_m{};            //!< DDM peak-derived pseudorange
+    double DDM_peak_power{};                    //!< DDM peak power
+    int32_t DDM_peak_fd_bin{};                  //!< DDM peak Doppler index
+    int32_t DDM_peak_tau_bin{};                 //!< DDM peak delay index
+    uint8_t OpenLoop_mode{};                    //!< 0:direct, 1:gnss-r, 2:gnss-ro (from OpenLoop.mode and optional channel overrides)
 
     // Flags
     bool Flag_valid_acquisition{};         //!< Set by Acquisition processing block
@@ -113,6 +122,15 @@ public:
                 this->Pseudorange_m = rhs.Pseudorange_m;
                 this->RX_time = rhs.RX_time;
                 this->interp_TOW_ms = rhs.interp_TOW_ms;
+                this->OpenLoop_predicted_pseudorange_m = rhs.OpenLoop_predicted_pseudorange_m;
+                this->OpenLoop_predicted_doppler_hz = rhs.OpenLoop_predicted_doppler_hz;
+                this->OpenLoop_feature_timestamp_s = rhs.OpenLoop_feature_timestamp_s;
+                this->DDM_peak_doppler_hz = rhs.DDM_peak_doppler_hz;
+                this->DDM_peak_pseudorange_m = rhs.DDM_peak_pseudorange_m;
+                this->DDM_peak_power = rhs.DDM_peak_power;
+                this->DDM_peak_fd_bin = rhs.DDM_peak_fd_bin;
+                this->DDM_peak_tau_bin = rhs.DDM_peak_tau_bin;
+                this->OpenLoop_mode = rhs.OpenLoop_mode;
                 this->Flag_valid_acquisition = rhs.Flag_valid_acquisition;
                 this->Flag_valid_symbol_output = rhs.Flag_valid_symbol_output;
                 this->Flag_valid_word = rhs.Flag_valid_word;
@@ -154,6 +172,15 @@ public:
                 this->Pseudorange_m = other.Pseudorange_m;
                 this->RX_time = other.RX_time;
                 this->interp_TOW_ms = other.interp_TOW_ms;
+                this->OpenLoop_predicted_pseudorange_m = other.OpenLoop_predicted_pseudorange_m;
+                this->OpenLoop_predicted_doppler_hz = other.OpenLoop_predicted_doppler_hz;
+                this->OpenLoop_feature_timestamp_s = other.OpenLoop_feature_timestamp_s;
+                this->DDM_peak_doppler_hz = other.DDM_peak_doppler_hz;
+                this->DDM_peak_pseudorange_m = other.DDM_peak_pseudorange_m;
+                this->DDM_peak_power = other.DDM_peak_power;
+                this->DDM_peak_fd_bin = other.DDM_peak_fd_bin;
+                this->DDM_peak_tau_bin = other.DDM_peak_tau_bin;
+                this->OpenLoop_mode = other.OpenLoop_mode;
                 this->Flag_valid_acquisition = other.Flag_valid_acquisition;
                 this->Flag_valid_symbol_output = other.Flag_valid_symbol_output;
                 this->Flag_valid_word = other.Flag_valid_word;
@@ -184,6 +211,15 @@ public:
                 other.Pseudorange_m = 0.0;
                 other.RX_time = 0.0;
                 other.interp_TOW_ms = 0.0;
+                other.OpenLoop_predicted_pseudorange_m = 0.0;
+                other.OpenLoop_predicted_doppler_hz = 0.0;
+                other.OpenLoop_feature_timestamp_s = 0.0;
+                other.DDM_peak_doppler_hz = 0.0;
+                other.DDM_peak_pseudorange_m = 0.0;
+                other.DDM_peak_power = 0.0;
+                other.DDM_peak_fd_bin = 0;
+                other.DDM_peak_tau_bin = 0;
+                other.OpenLoop_mode = 0;
                 other.Flag_valid_acquisition = false;
                 other.Flag_valid_symbol_output = false;
                 other.Flag_valid_word = false;
@@ -231,6 +267,15 @@ public:
         ar& BOOST_SERIALIZATION_NVP(Pseudorange_m);
         ar& BOOST_SERIALIZATION_NVP(RX_time);
         ar& BOOST_SERIALIZATION_NVP(interp_TOW_ms);
+        ar& BOOST_SERIALIZATION_NVP(OpenLoop_predicted_pseudorange_m);
+        ar& BOOST_SERIALIZATION_NVP(OpenLoop_predicted_doppler_hz);
+        ar& BOOST_SERIALIZATION_NVP(OpenLoop_feature_timestamp_s);
+        ar& BOOST_SERIALIZATION_NVP(DDM_peak_doppler_hz);
+        ar& BOOST_SERIALIZATION_NVP(DDM_peak_pseudorange_m);
+        ar& BOOST_SERIALIZATION_NVP(DDM_peak_power);
+        ar& BOOST_SERIALIZATION_NVP(DDM_peak_fd_bin);
+        ar& BOOST_SERIALIZATION_NVP(DDM_peak_tau_bin);
+        ar& BOOST_SERIALIZATION_NVP(OpenLoop_mode);
         // Flags
         ar& BOOST_SERIALIZATION_NVP(Flag_valid_acquisition);
         ar& BOOST_SERIALIZATION_NVP(Flag_valid_symbol_output);

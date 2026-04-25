@@ -189,7 +189,10 @@ rtklib_pvt_gs::rtklib_pvt_gs(uint32_t nchannels,
       d_log_timetag(conf_.log_source_timetag),
       d_use_has_corrections(conf_.use_has_corrections),
       d_use_unhealthy_sats(conf_.use_unhealthy_sats),
-      d_osnma_strict(conf_.osnma_strict)
+      d_osnma_strict(conf_.osnma_strict),
+      d_open_loop_gating_enabled(conf_.open_loop_gating_enabled),
+      d_open_loop_residual_gate_m(conf_.open_loop_residual_gate_m),
+      d_open_loop_max_time_skew_ms(conf_.open_loop_max_time_skew_ms)
 {
     // Send feedback message to observables block with the receiver clock offset
     this->message_port_register_out(pmt::mp("pvt_to_observables"));
@@ -1937,6 +1940,49 @@ void rtklib_pvt_gs::update_HAS_corrections()
 }
 
 
+bool rtklib_pvt_gs::passes_open_loop_gate(const Gnss_Synchro& observable) const
+{
+    if (!d_open_loop_gating_enabled)
+        {
+            return true;
+        }
+    if (observable.OpenLoop_mode == 0U)
+        {
+            return true;
+        }
+    if (observable.OpenLoop_predicted_pseudorange_m <= 0.0)
+        {
+            return true;
+        }
+    if (observable.OpenLoop_feature_timestamp_s > 0.0 && observable.RX_time > 0.0)
+        {
+            const double time_skew_ms = std::abs(observable.RX_time - observable.OpenLoop_feature_timestamp_s) * 1000.0;
+            if (time_skew_ms > d_open_loop_max_time_skew_ms)
+                {
+                    DLOG(INFO) << "Open-loop timestamp gate rejected channel " << observable.Channel_ID
+                               << " signal=" << observable.System << observable.Signal
+                               << " PRN " << observable.PRN
+                               << " mode=" << static_cast<int>(observable.OpenLoop_mode)
+                               << " skew[ms]=" << time_skew_ms
+                               << " gate[ms]=" << d_open_loop_max_time_skew_ms;
+                    return false;
+                }
+        }
+    const double residual_m = std::abs(observable.Pseudorange_m - observable.OpenLoop_predicted_pseudorange_m);
+    if (residual_m > d_open_loop_residual_gate_m)
+        {
+            DLOG(INFO) << "Open-loop gate rejected channel " << observable.Channel_ID
+                       << " signal=" << observable.System << observable.Signal
+                       << " PRN " << observable.PRN
+                       << " mode=" << static_cast<int>(observable.OpenLoop_mode)
+                       << " residual[m]=" << residual_m
+                       << " gate[m]=" << d_open_loop_residual_gate_m;
+            return false;
+        }
+    return true;
+}
+
+
 int rtklib_pvt_gs::work(int noutput_items, gr_vector_const_void_star& input_items,
     gr_vector_void_star& output_items __attribute__((unused)))
 {
@@ -2071,7 +2117,7 @@ int rtklib_pvt_gs::work(int noutput_items, gr_vector_const_void_star& input_item
                                         }
                                 }
 
-                            if (store_valid_observable)
+                            if (store_valid_observable && passes_open_loop_gate(in[i][epoch]))
                                 {
                                     // store valid observables in a map.
                                     d_gnss_observables_map.insert(std::pair<int, Gnss_Synchro>(i, in[i][epoch]));

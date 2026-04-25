@@ -30,6 +30,49 @@
 #include <absl/log/log.h>
 #endif
 
+namespace
+{
+uint8_t parse_open_loop_mode(const std::string& mode_label)
+{
+    if (mode_label == "gnssr")
+        {
+            return 1;
+        }
+    if (mode_label == "gnssro")
+        {
+            return 2;
+        }
+    return 0;
+}
+
+uint8_t resolve_open_loop_mode(
+    const ConfigurationInterface* configuration,
+    const uint32_t channel_id,
+    const std::string& signal_str)
+{
+    const std::string global_mode = configuration->property("OpenLoop.mode", std::string("direct"));
+    const uint8_t global_mode_value = parse_open_loop_mode(global_mode);
+    if (global_mode != "mixed")
+        {
+            return global_mode_value;
+        }
+
+    const std::string channel_mode_key = "Channel" + std::to_string(channel_id) + ".open_loop_mode";
+    if (configuration->is_present(channel_mode_key))
+        {
+            return parse_open_loop_mode(configuration->property(channel_mode_key, std::string("direct")));
+        }
+
+    const std::string tracking_mode_key = "Tracking_" + signal_str + std::to_string(channel_id) + ".open_loop_mode";
+    if (configuration->is_present(tracking_mode_key))
+        {
+            return parse_open_loop_mode(configuration->property(tracking_mode_key, std::string("direct")));
+        }
+
+    return 0;
+}
+}  // namespace
+
 Channel::Channel(const ConfigurationInterface* configuration,
     uint32_t channel,
     std::shared_ptr<AcquisitionInterface> acq,
@@ -42,6 +85,7 @@ Channel::Channel(const ConfigurationInterface* configuration,
       trk_(std::move(trk)),
       nav_(std::move(nav)),
       role_(role),
+      configuration_(configuration),
       channel_(channel),
       glonass_extend_correlation_ms_(configuration->property("Tracking_1G.extend_correlation_ms", 0) + configuration->property("Tracking_2G.extend_correlation_ms", 0)),
       connected_(false),
@@ -199,6 +243,9 @@ void Channel::set_signal(const Gnss_Signal& gnss_signal)
     gnss_synchro_.Signal[2] = '\0';  // make sure that string length is only two characters
     gnss_synchro_.PRN = gnss_signal_.get_satellite().get_PRN();
     gnss_synchro_.System = gnss_signal_.get_satellite().get_system_short().c_str()[0];
+    gnss_synchro_.OpenLoop_mode = resolve_open_loop_mode(configuration_, channel_, str_aux);
+    DLOG(INFO) << "OpenLoop mode assignment channel=" << channel_ << " signal=" << str_aux
+               << " mode=" << static_cast<int>(gnss_synchro_.OpenLoop_mode);
     acq_->set_local_code();
     if (flag_enable_fpga_)
         {

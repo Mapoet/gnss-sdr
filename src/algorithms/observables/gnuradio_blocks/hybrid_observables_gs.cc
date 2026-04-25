@@ -25,6 +25,7 @@
 #include "gnss_sdr_make_unique.h"
 #include "gnss_synchro.h"
 #include "matlab_writter_helper.h"
+#include "open_loop_prediction.h"
 #include "sensor_data/sensor_identifier.h"
 #include <gnuradio/io_signature.h>
 #include <pmt/pmt.h>
@@ -80,7 +81,8 @@ hybrid_observables_gs::hybrid_observables_gs(const Obs_Conf &conf_)
       d_T_rx_TOW_set(false),
       d_always_output_gs(conf_.always_output_gs),
       d_dump(conf_.dump),
-      d_dump_mat(conf_.dump_mat && d_dump)
+      d_dump_mat(conf_.dump_mat && d_dump),
+      d_open_loop_ddm_enabled(conf_.open_loop_ddm_enabled)
 {
     // PVT input message port
     this->message_port_register_in(pmt::mp("pvt_to_observables"));
@@ -554,6 +556,84 @@ void hybrid_observables_gs::compute_pranges(std::vector<Gnss_Synchro> &data) con
 }
 
 
+void hybrid_observables_gs::apply_open_loop_ddm_fusion(std::vector<Gnss_Synchro>& data) const
+{
+    if (!d_open_loop_ddm_enabled)
+        {
+            return;
+        }
+
+    for (auto& obs : data)
+        {
+            if (!obs.Flag_valid_pseudorange)
+                {
+                    continue;
+                }
+            // OpenLoop_mode: 0 direct, 1 gnss-r, 2 gnss-ro.
+            if (obs.OpenLoop_mode == 0U)
+                {
+                    continue;
+                }
+            if (obs.OpenLoop_predicted_pseudorange_m <= 0.0)
+                {
+                    OpenLoopPredictionInput input{};
+                    input.mode = (obs.OpenLoop_mode == 1U) ? OpenLoopMode::kGnssR : OpenLoopMode::kGnssRo;
+                    input.signal.system = obs.System;
+                    input.signal.prn = obs.PRN;
+                    input.signal.signal[0] = obs.Signal[0];
+                    input.signal.signal[1] = obs.Signal[1];
+                    input.signal.signal[2] = obs.Signal[2];
+                    input.receiver.gps_time_s = obs.RX_time;
+                    input.receiver_timestamp_s = obs.RX_time;
+                    input.feature_timestamp_s = obs.OpenLoop_feature_timestamp_s;
+                    input.has_feature_timestamp = (obs.OpenLoop_feature_timestamp_s > 0.0);
+                    OpenLoopPredictionOutput output = compute_open_loop_prediction(input);
+                    if (output.valid)
+                        {
+                            obs.OpenLoop_predicted_pseudorange_m = output.predicted_pseudorange_m;
+                            obs.OpenLoop_predicted_doppler_hz = output.predicted_doppler_hz;
+                        }
+                }
+            if (obs.OpenLoop_feature_timestamp_s > 0.0 && obs.RX_time > 0.0)
+                {
+                    const double skew_ms = std::abs(obs.RX_time - obs.OpenLoop_feature_timestamp_s) * 1000.0;
+                    if (skew_ms > d_conf.open_loop_max_time_skew_ms)
+                        {
+                            DLOG(INFO) << "Observables open-loop timestamp gate rejected channel "
+                                       << obs.Channel_ID << " signal=" << obs.System << obs.Signal
+                                       << " PRN " << obs.PRN << " mode=" << static_cast<int>(obs.OpenLoop_mode)
+                                       << " skew[ms]=" << skew_ms;
+                            continue;
+                        }
+                }
+            const bool has_ddm_peak = (obs.DDM_peak_power > 0.0);
+            if (has_ddm_peak)
+                {
+                    if (obs.OpenLoop_predicted_pseudorange_m > 0.0)
+                        {
+                            const double residual_m = std::abs(
+                                obs.DDM_peak_pseudorange_m - obs.OpenLoop_predicted_pseudorange_m);
+                            if (residual_m > d_conf.open_loop_residual_gate_m)
+                                {
+                                    DLOG(INFO) << "Observables open-loop residual gate rejected channel "
+                                               << obs.Channel_ID << " signal=" << obs.System << obs.Signal
+                                               << " PRN " << obs.PRN << " mode=" << static_cast<int>(obs.OpenLoop_mode)
+                                               << " residual[m]=" << residual_m;
+                                    continue;
+                                }
+                        }
+                    obs.Carrier_Doppler_hz = obs.DDM_peak_doppler_hz;
+                    obs.Pseudorange_m = obs.DDM_peak_pseudorange_m;
+                }
+            else if (obs.OpenLoop_predicted_pseudorange_m > 0.0)
+                {
+                    obs.Carrier_Doppler_hz = obs.OpenLoop_predicted_doppler_hz;
+                    obs.Pseudorange_m = obs.OpenLoop_predicted_pseudorange_m;
+                }
+        }
+}
+
+
 void hybrid_observables_gs::smooth_pseudoranges(std::vector<Gnss_Synchro> &data)
 {
     std::vector<Gnss_Synchro>::iterator it;
@@ -917,6 +997,7 @@ int hybrid_observables_gs::general_work(int noutput_items __attribute__((unused)
             if (n_valid > 0)
                 {
                     compute_pranges(epoch_data);
+                    apply_open_loop_ddm_fusion(epoch_data);
                     set_tag_timestamp_in_sdr_timeframe(epoch_data, d_Rx_clock_buffer.front());
                     propagate_sensor_data(epoch_data);
                 }

@@ -160,6 +160,7 @@ private:
         double rx_clock_offset_s);
 
     void update_HAS_corrections();
+    bool passes_open_loop_gate(const Gnss_Synchro& observable) const;
 
     std::map<int, Gnss_Synchro> interpolate_observables(const std::map<int, Gnss_Synchro>& observables_map_t0,
         const std::map<int, Gnss_Synchro>& observables_map_t1,
@@ -286,6 +287,9 @@ private:
     const bool d_use_has_corrections;
     const bool d_use_unhealthy_sats;
     const bool d_osnma_strict;
+    const bool d_open_loop_gating_enabled;
+    const double d_open_loop_residual_gate_m;
+    const double d_open_loop_max_time_skew_ms;
 };
 
 
